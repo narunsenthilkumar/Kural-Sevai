@@ -1,0 +1,14 @@
+services:
+  kural-sevai:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_PORT=8000
+    volumes:
+      # ONLY the database folder is a volume. v1 mounted the whole /app,
+      # which shadowed rebuilt code with stale files — that bug is gone here.
+      - kural-data:/app/data
+
+volumes:
+  kural-data:

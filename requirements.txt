@@ -1,0 +1,9 @@
+# Kural Sevai v3 — local voice models, no API keys.
+faster-whisper
+piper-tts
+# av is required by faster-whisper (it imports it), but we never call its
+# audio decoder — voice.py decodes the WAV with the stdlib and passes a
+# numpy array to Whisper. So any av version with a wheel works. Do NOT pin
+# av==13.0.0: it has no wheel for Python 3.14, so pip tries to build it
+# from C source and fails without Microsoft Visual C++ Build Tools.
+av

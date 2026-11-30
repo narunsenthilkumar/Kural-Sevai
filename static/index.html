@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>குரல் சேவை — Speak it, File it</title>
+<style>
+  :root{
+    --green:#0b6e4f; --green-dark:#084f39; --amber:#e8a317; --amber-soft:#fdf3d7;
+    --paper:#faf7f0; --card:#ffffff; --ink:#1c2420; --muted:#6b7280;
+    --line:#e7e0d2; --red:#c0392b; --shadow:0 6px 24px rgba(28,36,32,.08);
+  }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    margin:0;background:var(--paper);color:var(--ink)}
+  .page{max-width:480px;margin:0 auto;min-height:100vh;background:var(--paper);
+    padding-bottom:2.5em}
+  header{background:var(--green);color:#fff;padding:1.1em 1.2em 1.3em;
+    border-radius:0 0 24px 24px}
+  .brand{display:flex;gap:.7em;align-items:center}
+  .logo{width:52px;height:52px;border-radius:14px;background:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:1.7em}
+  .brand h1{margin:0;font-size:1.5em;line-height:1.15}
+  .brand p{margin:.15em 0 0;font-size:.85em;opacity:.9}
+  .chips{display:flex;gap:.4em;margin-top:.8em;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:.75em;padding:.3em .7em;border-radius:999px}
+  .chip.warn{background:#fde8e8;border-color:#f5b5b5;color:#7f1d1d}
+  main{padding:1em 1em 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);padding:1.2em 1.1em;margin-bottom:1em}
+  .card h2{margin:0 0 .2em;font-size:1.05em}
+  .card .sub{color:var(--muted);font-size:.85em;margin:.1em 0 .9em}
+  /* mic */
+  .mic-wrap{text-align:center;padding:.4em 0 .2em}
+  #mic{width:120px;height:120px;border-radius:50%;border:none;cursor:pointer;
+    font-size:3em;background:linear-gradient(145deg,#12a06f,#0b6e4f);color:#fff;
+    box-shadow:0 8px 20px rgba(11,110,79,.35), 0 0 0 8px #e3f2ec}
+  #mic.recording{background:linear-gradient(145deg,#e0533d,#c0392b);
+    box-shadow:0 8px 20px rgba(192,57,43,.4), 0 0 0 8px #fbe9e5;
+    animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .mic-label{font-size:.9em;color:var(--muted);margin:.7em 0 0}
+  #levelWrap{height:10px;background:#eee9db;border-radius:999px;overflow:hidden;
+    margin:.9em 0 .3em}
+  #level{height:100%;width:0%;background:linear-gradient(90deg,var(--amber),var(--green));
+    border-radius:999px;transition:width .08s linear}
+  #recStatus{text-align:center;font-size:.9em;min-height:1.4em;margin:.2em 0;color:var(--muted)}
+  .bubble{border-radius:14px;padding:.7em .9em;margin:.6em 0;font-size:1em;line-height:1.5}
+  .bubble.you{background:#eef6f1;border:1px solid #cfe6da}
+  .bubble.you b{color:var(--green-dark)}
+  .bubble.app{background:var(--amber-soft);border:1px solid #f3dd9a}
+  .bubble.app b{color:#7a5b00}
+  .bubble:empty{display:none}
+  /* ticket */
+  #ticketCard{display:none;border:2px solid var(--green)}
+  #ticketCard.show{display:block}
+  .ticket-no{font-size:1.9em;font-weight:800;letter-spacing:.02em;color:var(--green-dark)}
+  .status-chip{display:inline-block;background:#e3f2ec;color:var(--green-dark);
+    border-radius:999px;padding:.25em .8em;font-size:.85em;font-weight:600}
+  /* actions */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
+  .actions button{border:1px solid var(--line);background:#fff;border-radius:16px;
+    padding:.9em .6em;font-size:1em;cursor:pointer;box-shadow:var(--shadow)}
+  .actions button b{display:block;font-size:1em}
+  .actions button span{font-size:.8em;color:var(--muted)}
+  .actions button:active{transform:scale(.98)}
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;text-align:center}
+  .step{background:#f3efe4;border-radius:14px;padding:.7em .4em;font-size:.82em}
+  .step .n{font-size:1.4em}
+  footer{text-align:center;color:var(--muted);font-size:.85em}
+  footer a{color:var(--green);font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">
+      <div class="logo">🎙️</div>
+      <div>
+        <h1>குரல் சேவை</h1>
+        <p>Speak it, File it — Tamil-la sollunga, complaint file aagum.</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip">தமிழ் • Tamil</span>
+      <span class="chip">Local AI • No key • Offline</span>
+      <span class="chip">No login • No OTP • No typing</span>
+      <span class="chip warn" id="modelWarn" style="display:none">⚠️ Voice models missing — run python setup_models.py once</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>🎤 புகாரைச் சொல்லுங்கள்</h2>
+      <p class="sub">Mic-a tap pannunga, Tamil-la complaint sollunga. Example: “என் தெருவில் தெரு விளக்கு வேலை செய்யவில்லை”</p>
+      <div class="mic-wrap">
+        <button id="mic" aria-label="Speak">🎙️</button>
+        <p class="mic-label" id="micLabel">Tap to speak • பேச தட்டுங்கள்</p>
+      </div>
+      <div id="levelWrap"><div id="level"></div></div>
+      <p id="recStatus"></p>
+      <div class="bubble you" id="heardBox"></div>
+      <div class="bubble app" id="replyBox">வணக்கம், குரல் சேவை. உங்கள் புகாரைத் தமிழில் சொல்லுங்கள்.</div>
+    </section>
+
+    <section class="card" id="ticketCard">
+      <h2>🎫 உங்கள் டிக்கெட்</h2>
+      <div class="ticket-no" id="ticketNo">—</div>
+      <p><span class="status-chip" id="ticketStatus">பெறப்பட்டது</span>
+      <span id="ticketProblem" style="color:var(--muted)"></span></p>
+    </section>
+
+    <section class="card">
+      <h2>நிலை / திரும்பத் திற</h2>
+      <p class="sub">Ticket file ஆன பிறகு இங்கே பார்க்கலாம்.</p>
+      <div class="actions">
+        <button id="statusBtn"><b>📋 Status ketka</b><span>நிலையைக் கேளுங்கள்</span></button>
+        <button id="reopenBtn"><b>🔁 Reopen</b><span>இன்னும் சரியாகல</span></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="steps">
+        <div class="step"><div class="n">🎙️</div>1. Speak<br>பேசுங்கள்</div>
+        <div class="step"><div class="n">🎫</div>2. Ticket<br>டிக்கெட்</div>
+        <div class="step"><div class="n">📋</div>3. Status<br>நிலை</div>
+      </div>
+    </section>
+
+    <footer><a href="/officials">அதிகாரிகள் பட்டியல் → Officials</a></footer>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const micBtn = $('mic'), micLabel = $('micLabel'), levelEl = $('level'),
+      statusEl = $('recStatus'), heardBox = $('heardBox'), replyBox = $('replyBox'),
+      ticketCard = $('ticketCard'), ticketNo = $('ticketNo'),
+      ticketStatus = $('ticketStatus'), ticketProblem = $('ticketProblem');
+
+let draft = null, lastTicket = null;
+let micStream = null, audioChunks = [];
+let levelTimer = null, audioCtx = null, analyser = null, processor = null;
+let recTimer = null, recording = false;
+let welcomePlayed = false;
+
+function playAudio(b64, mime){
+  if(!b64) return;
+  const audio = new Audio(`data:${mime || 'audio/mpeg'};base64,${b64}`);
+  audio.play().catch(()=>{ /* autoplay blocked until a tap; replies come after taps */ });
+}
+function showReply(text){ replyBox.textContent = text; }
+function showHeard(text){
+  heardBox.innerHTML = text ? `<b>நீங்கள்:</b> ${text}` : '';
+}
+function showTicket(ticket, problem, status){
+  ticketCard.classList.add('show');
+  ticketNo.textContent = ticket;
+  ticketStatus.textContent = status || 'பெறப்பட்டது';
+  ticketProblem.textContent = problem ? ' • ' + problem : '';
+}
+async function speakText(text){
+  showReply(text);
+  try{
+    const r = await fetch('/api/speak', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})});
+    const d = await r.json();
+    if(d.audio_b64) playAudio(d.audio_b64, d.audio_mime);
+  }catch(e){ /* text reply already shown */ }
+}
+
+// Health check on load: show a clear warning when the voice models
+// were not downloaded yet (run python setup_models.py once).
+fetch('/api/health').then(r=>r.json()).then(d=>{
+  if(!d.models_ok) $('modelWarn').style.display = '';
+}).catch(()=>{});
+
+// Welcome voice after the first tap anywhere (browsers block audio before interaction).
+document.addEventListener('pointerdown', function once(){
+  if(welcomePlayed) return;
+  welcomePlayed = true;
+  document.removeEventListener('pointerdown', once);
+  speakText(replyBox.textContent);
+}, {once:false});
+
+// Local voice: record 16kHz mono WAV straight from the mic (Web Audio
+// API, no recorder library, no ffmpeg) — that is exactly what the local
+// Whisper model wants, so the server sends nothing anywhere.
+function downsample(buf, inRate, outRate){
+  if(inRate === outRate) return new Float32Array(buf);
+  const ratio = inRate / outRate, outLen = Math.floor(buf.length / ratio);
+  const out = new Float32Array(outLen);
+  for(let i = 0; i < outLen; i++) out[i] = buf[Math.floor(i * ratio)];
+  return out;
+}
+function encodeWav(chunks, sampleRate){
+  let len = 0;
+  for(const c of chunks) len += c.length;
+  const data = new Int16Array(len);
+  let off = 0;
+  for(const c of chunks){
+    for(let i = 0; i < c.length; i++){
+      const s = Math.max(-1, Math.min(1, c[i]));
+      data[off++] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+    }
+  }
+  const buffer = new ArrayBuffer(44 + data.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (o, s) => { for(let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + data.length * 2, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, 'data'); view.setUint32(40, data.length * 2, true);
+  for(let i = 0; i < data.length; i++) view.setInt16(44 + i * 2, data[i], true);
+  return new Blob([buffer], {type: 'audio/wav'});
+}
+
+async function startRecording(){
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){
+    statusEl.textContent = 'Mic error: ' + (e.name || 'mic not allowed') +
+      ' — Allow the mic and tap again.';
+    return;
+  }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtx.createMediaStreamSource(micStream);
+  // Live level meter.
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 512;
+  src.connect(analyser);
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  levelTimer = setInterval(()=>{
+    analyser.getByteTimeDomainData(data);
+    let peak = 0;
+    for(let i=0;i<data.length;i++){
+      const v = Math.abs(data[i]-128)/128;
+      if(v>peak) peak=v;
+    }
+    levelEl.style.width = Math.round(peak*100) + '%';
+  }, 80);
+
+  // Capture mic samples and downsample to 16kHz mono.
+  audioChunks = [];
+  processor = audioCtx.createScriptProcessor(4096, 1, 1);
+  const mute = audioCtx.createGain(); mute.gain.value = 0; // no feedback
+  src.connect(processor); processor.connect(mute); mute.connect(audioCtx.destination);
+  processor.onaudioprocess = e => {
+    audioChunks.push(downsample(e.inputBuffer.getChannelData(0),
+                                audioCtx.sampleRate, 16000));
+  };
+  recording = true;
+  micBtn.classList.add('recording');
+  micBtn.textContent = '■';
+  micLabel.textContent = 'Recording… tap again to stop • நிறுத்த தட்டுங்கள்';
+  statusEl.textContent = 'Listening… speak now';
+  // Safety cap: keep clips short so the local model answers fast.
+  recTimer = setTimeout(stopRecording, 20000);
+}
+
+function stopRecording(){
+  clearTimeout(recTimer);
+  clearInterval(levelTimer);
+  levelEl.style.width = '0%';
+  recording = false;
+  if(processor){ processor.disconnect(); processor.onaudioprocess = null; processor = null; }
+  if(micStream) micStream.getTracks().forEach(t=>t.stop());
+  const wav = encodeWav(audioChunks, 16000);
+  if(audioCtx) audioCtx.close().catch(()=>{});
+  micBtn.classList.remove('recording');
+  micBtn.textContent = '🎙️';
+  micLabel.textContent = 'Tap to speak • பேச தட்டுங்கள்';
+  sendRecording(wav);
+}
+
+async function sendRecording(wavBlob){
+  if(!wavBlob || wavBlob.size < 1000){
+    statusEl.textContent = 'Nothing recorded — tap and speak louder.';
+    return;
+  }
+  statusEl.textContent = 'Heard you — understanding…';
+  const form = new FormData();
+  form.append('audio', wavBlob, 'complaint.wav');
+  if(draft) form.append('draft', JSON.stringify(draft));
+  let res;
+  try{
+    res = await fetch('/api/voice', {method:'POST', body: form});
+  }catch(e){
+    statusEl.textContent = 'Network error — check the server and try again.';
+    return;
+  }
+  const d = await res.json();
+  if(d.transcript) showHeard(d.transcript);
+  if(d.spoken) showReply(d.spoken);
+  if(d.audio_b64) playAudio(d.audio_b64, d.audio_mime);
+  if(d.error){
+    statusEl.textContent = 'Error: ' + (d.error || 'voice failed');
+    draft = null;
+    return;
+  }
+  if(d.filed && d.ticket){
+    lastTicket = d.ticket;
+    showTicket(d.ticket, d.problem_tamil || '', 'பெறப்பட்டது');
+    draft = null;
+    statusEl.textContent = 'Ticket filed ✓';
+  }else if(d.draft){
+    draft = d.draft;
+    statusEl.textContent = 'Say “ஆமாம்” to confirm, or “இல்லை” to cancel.';
+  }else{
+    draft = null;
+    statusEl.textContent = d.understood ? '' : 'Not understood — try again.';
+  }
+}
+
+micBtn.onclick = () => {
+  if(recording) stopRecording();
+  else startRecording();
+};
+
+$('statusBtn').onclick = async () => {
+  if(!lastTicket){
+    speakText('இன்னும் எந்தப் புகாரும் பதிவு செய்யவில்லை. முதலில் மைக்கில் புகாரைச் சொல்லுங்கள், பிறகு அதன் நிலையைக் கேட்கலாம்.');
+    return;
+  }
+  const r = await fetch('/api/complaints/' + lastTicket);
+  const d = await r.json();
+  if(d.spoken){
+    showTicket(d.ticket, d.problem_tamil, d.status_tamil || d.status);
+    speakText(d.spoken);
+  }
+};
+
+$('reopenBtn').onclick = async () => {
+  if(!lastTicket){
+    speakText('திரும்பத் திறக்க எந்தப் புகாரும் இல்லை. முதலில் ஒரு புகாரைப் பதிவு செய்யுங்கள், அது சரியாகவில்லை என்றால் பிறகு திரும்பத் திறக்கலாம்.');
+    return;
+  }
+  const r = await fetch('/api/complaints/' + lastTicket + '/reopen', {method:'POST'});
+  const d = await r.json();
+  if(d.spoken){
+    showTicket(d.ticket, '', 'பெறப்பட்டது');
+    speakText(d.spoken);
+  }
+};
+</script>
+</body>
+</html>
